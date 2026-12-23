@@ -46,9 +46,15 @@ MULTILINGUAL = {
         "en": {
             "synthesizer": {
                 "provider": "azuretts",
+                # stream / buffer_size / audio_format MUST be repeated here. Bolna does
+                # not inherit them from the base synthesizer: without them it stores
+                # buffer_size null and emits no audio at all, so the agent generates
+                # replies that are never spoken. Cost two silent web calls to find.
+                "stream": True, "buffer_size": 150, "audio_format": "wav",
+                "caching": True,
                 "provider_config": {"voice": "Ananya",
                                     "voice_id": "en-IN-AnanyaNeural",
-                                    "model": "neural", "language": "en"},
+                                    "model": "neural", "language": "en", "speed": 1.0},
             },
             "system_prompt": SYSTEM_PROMPT,
         },
@@ -56,9 +62,11 @@ MULTILINGUAL = {
             "transcriber": {"provider": "deepgram", "model": "nova-2", "language": "hi"},
             "synthesizer": {
                 "provider": "azuretts",
+                "stream": True, "buffer_size": 150, "audio_format": "wav",
+                "caching": True,
                 "provider_config": {"voice": "Ananya",
                                     "voice_id": "hi-IN-AnanyaNeural",
-                                    "model": "neural", "language": "hi"},
+                                    "model": "neural", "language": "hi", "speed": 1.0},
             },
             "system_prompt": HINDI_PROMPT,
             "handoff_message": "ठीक है, मैं हिंदी में बात करती हूँ।",
@@ -156,7 +164,7 @@ def build_payload(transfer_number):
                     "input": {"provider": "default", "format": "wav"},
                     "output": {"provider": "default", "format": "wav"},
                     "api_tools": {"tools": tools, "tools_params": tools_params},
-                    "multilingual_config": MULTILINGUAL,
+                    **({} if "--no-multilingual" in sys.argv else {"multilingual_config": MULTILINGUAL}),
                 },
                 "task_config": {
                     "call_terminate": 420,
