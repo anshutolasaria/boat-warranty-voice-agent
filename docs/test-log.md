@@ -303,3 +303,67 @@ completion-judging prompt (Bolna's prompt-based hangup,
 state. `call_hangup_message` is empty so nothing is appended after it. **The hangup itself is
 NOT PROVEN** — a text chat has no call to cut. It needs a voice call. Bolna's own warning:
 prompt-based hangup "may not be 100% accurate".
+
+---
+
+# Hindi — added 23 December 2026
+
+The agent previously could not have handled a Hindi call, whatever the prompt said: the
+transcriber was Deepgram `nova-3` (English-only in Bolna's integration) and the voice was
+`en-IN-AnanyaNeural`, an English voice. Hindi is now configured properly through Bolna's
+`multilingual_config`.
+
+| | English | Hindi |
+|---|---|---|
+| Transcriber | deepgram `nova-3` / `en` | deepgram **`nova-2`** / `hi` |
+| Voice | `en-IN-AnanyaNeural` | **`hi-IN-AnanyaNeural`** — same persona |
+| Prompt | `docs/system-prompt.md` | `docs/system-prompt-hi.md` + the English rules |
+| Welcome | English | its own Hindi welcome |
+| Agent name | Riya | रिया |
+
+`nova-3` does not carry Hindi, so the Hindi leg uses `nova-2`. That is a slower model, and it
+will show in the Hindi latency figures — measure the two legs separately.
+
+## How the switch actually works
+
+Bolna runs the switch itself; the prompt no longer contains language instructions, per Bolna's
+guidance. The decision is logged as `llm_language_switch` on every turn, and the log shows the
+logic clearly:
+
+| Caller said | detected | confidence | decision |
+|---|---|---|---|
+| "नमस्ते, 9200000301, पिनकोड 560102" | hi | 0.98 | **stays English** — "number or code readout, stay" |
+| "Airdopes वाला, आवाज़ नहीं आ रही। रिप्लेसमेंट चाहिए" | hi | 0.98 | **switches** — "sustained Hindi across turns" |
+| "नमस्ते, मेरे ईयरबड्स काम नहीं कर रहे हैं" | hi | 0.97 | **switches** — "caller speaking Hindi" |
+
+So a first turn that is mostly a phone number is answered in English on purpose: Bolna will not
+flip language on a digit string. A Hindi sentence switches it. This is worth knowing before the
+voice calls, because it looks like a bug and is not.
+
+## Three Hindi bugs found and fixed
+
+| Found | Defect | Fix |
+|---|---|---|
+| Hindi readback | Read the **labels** aloud — "यह रहा — ऑर्डर, समस्या, तारीख़ और समय" — instead of the actual values | Phrasebook line replaced with a filled example and "असली जानकारी बोलें" |
+| Hindi tool replies | Read the API's English `message` verbatim mid-Hindi-call | "टूल का जवाब अंग्रेज़ी में आता है… वही बात हिंदी में कहिए" |
+| Hindi slot step | Offered the slots **and** asked "क्या मैं यह बुक कर दूँ?" in one breath | Slot question made an explicit separate step that must end the reply |
+
+After the fixes, the Hindi readback is correct and the consent gate holds:
+
+> "यह रहा Airdopes 141, ऑर्डर बी, ओ, ए, टी, चार, आठ, दो, तीन, शून्य, एक, आवाज़ नहीं आ रही,
+> पिकअप गुरुवार, 24 दिसंबर सुबह। क्या मैं यह बुक कर दूँ?" — then it stops and waits.
+
+## Why the rules were not translated
+
+The fourteen operational rules stay in English inside the Hindi prompt; only the header, the
+spoken lines and the phrasebook are in Devanagari. They were tuned against thirteen test cases
+in English and the consent gate had already regressed once; re-expressing them in Hindi would
+mean re-running all thirteen cases in Hindi to prove nothing was lost. That is the honest next
+step if the Hindi leg is ever taken past a demo.
+
+## NOT PROVEN
+
+**No Hindi voice call has been made.** Everything above is chat evidence. The Hindi audio — how
+`hi-IN-AnanyaNeural` pronounces the Devanagari, and whether `nova-2` transcribes spoken Hindi
+over a phone line — has not been heard by anyone and cannot be verified from here. One Hindi
+voice call is needed before any of it is claimed.

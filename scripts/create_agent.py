@@ -21,6 +21,53 @@ AGENT_NAME = "Riya - boAt warranty replacement"
 SYSTEM_PROMPT = (ROOT / "docs" / "system-prompt.md").read_text(encoding="utf-8")
 SYSTEM_PROMPT = SYSTEM_PROMPT.split("---", 1)[1].strip()
 
+# --- Hindi leg -------------------------------------------------------------
+# The Devanagari header and phrasebook live in docs/system-prompt-hi.md; the
+# operational rules in between are the English prompt, verbatim. That file
+# explains why the rules are not translated.
+_HI = (ROOT / "docs" / "system-prompt-hi.md").read_text(encoding="utf-8")
+_HI_HEADER = _HI.split("## HEADER (Devanagari)", 1)[1].split("\n---", 1)[0].strip()
+_HI_PHRASES = _HI.split("## PHRASEBOOK (Devanagari)", 1)[1].split("\n", 1)[1].strip()
+HINDI_PROMPT = f"{_HI_HEADER}\n\n{SYSTEM_PROMPT}\n\n{_HI_PHRASES}"
+
+HINDI_WELCOME = (
+    "boAt सपोर्ट में कॉल करने के लिए धन्यवाद। मैं रिया बोल रही हूँ। "
+    "ख़राब प्रोडक्ट के लिए मैं मुफ़्त रिप्लेसमेंट बुक करने में मदद कर सकती हूँ। "
+    "क्या आप अपना दस अंकों का मोबाइल नंबर बताएँगे?"
+)
+
+# nova-3 is English-only in Bolna's integration; nova-2 carries the other
+# languages. https://www.bolna.ai/docs/deepgram-transcriber
+MULTILINGUAL = {
+    "enabled": True,
+    "active_language": "en",
+    "language_switch_trigger": "requested_or_auto_detected",
+    "languages": {
+        "en": {
+            "synthesizer": {
+                "provider": "azuretts",
+                "provider_config": {"voice": "Ananya",
+                                    "voice_id": "en-IN-AnanyaNeural",
+                                    "model": "neural", "language": "en"},
+            },
+            "system_prompt": SYSTEM_PROMPT,
+        },
+        "hi": {
+            "transcriber": {"provider": "deepgram", "model": "nova-2", "language": "hi"},
+            "synthesizer": {
+                "provider": "azuretts",
+                "provider_config": {"voice": "Ananya",
+                                    "voice_id": "hi-IN-AnanyaNeural",
+                                    "model": "neural", "language": "hi"},
+            },
+            "system_prompt": HINDI_PROMPT,
+            "handoff_message": "ठीक है, मैं हिंदी में बात करती हूँ।",
+            "agent_name": "रिया",
+            "welcome_message": HINDI_WELCOME,
+        },
+    },
+}
+
 WELCOME = ("Thank you for calling boAt support. This is Riya. "
            "I can help you with a faulty product and book a free replacement. "
            "May I start with your ten digit mobile number?")
@@ -109,6 +156,7 @@ def build_payload(transfer_number):
                     "input": {"provider": "default", "format": "wav"},
                     "output": {"provider": "default", "format": "wav"},
                     "api_tools": {"tools": tools, "tools_params": tools_params},
+                    "multilingual_config": MULTILINGUAL,
                 },
                 "task_config": {
                     "call_terminate": 420,
