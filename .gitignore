@@ -1,0 +1,9 @@
+.env
+.env.local
+*.pdf
+secrets*
+*.key
+__pycache__/
+.venv/
+node_modules/
+stage1_raw/

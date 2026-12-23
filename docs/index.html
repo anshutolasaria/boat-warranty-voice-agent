@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Riya - boAt warranty replacement voice agent</title>
+<style>
+  :root { --ink:#101418; --muted:#5b6672; --line:#e3e7ec; --accent:#c8102e; }
+  * { box-sizing:border-box; }
+  body { margin:0; font:16px/1.6 -apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif;
+         color:var(--ink); background:#fafbfc; }
+  .wrap { max-width:760px; margin:0 auto; padding:56px 24px 120px; }
+  h1 { font-size:34px; line-height:1.2; margin:0 0 8px; letter-spacing:-.02em; }
+  .sub { color:var(--muted); font-size:18px; margin:0 0 36px; }
+  .card { background:#fff; border:1px solid var(--line); border-radius:14px;
+          padding:24px 26px; margin:0 0 20px; }
+  .card h2 { font-size:13px; text-transform:uppercase; letter-spacing:.09em;
+             color:var(--muted); margin:0 0 14px; font-weight:600; }
+  ol { margin:0; padding-left:20px; }
+  ol li { margin:0 0 8px; }
+  table { border-collapse:collapse; width:100%; font-size:14.5px; }
+  td { padding:7px 0; border-bottom:1px solid var(--line); vertical-align:top; }
+  td:first-child { color:var(--muted); width:150px; padding-right:16px; }
+  tr:last-child td { border-bottom:0; }
+  code { background:#f2f4f7; padding:2px 6px; border-radius:5px;
+         font:13.5px/1.5 ui-monospace,SFMono-Regular,Consolas,monospace; }
+  .note { font-size:13.5px; color:var(--muted); border-top:1px solid var(--line);
+          margin-top:40px; padding-top:18px; }
+  .pill { display:inline-block; background:#fdeaed; color:var(--accent); font-size:12.5px;
+          font-weight:600; padding:4px 11px; border-radius:999px; margin-bottom:18px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="pill">Mesa School · Voice AI final build · case study</div>
+  <h1>Riya — boAt warranty replacement</h1>
+  <p class="sub">An inbound support agent. She verifies the caller, checks the warranty,
+     and books a free replacement pickup — in one call.</p>
+
+  <div class="card">
+    <h2>Call her</h2>
+    <ol>
+      <li>Click the <strong>Talk to Riya</strong> button at the bottom right.</li>
+      <li>Allow the microphone when the browser asks.</li>
+      <li>Use a test identity from the table below — the data is mock.</li>
+    </ol>
+  </div>
+
+  <div class="card">
+    <h2>Try the happy path</h2>
+    <table>
+      <tr><td>Mobile number</td><td><code>9200000301</code> — read it out digit by digit</td></tr>
+      <tr><td>Delivery pincode</td><td><code>560102</code></td></tr>
+      <tr><td>Say</td><td>“My Airdopes have no sound.”</td></tr>
+      <tr><td>Then</td><td>Pick <strong>24 December, morning</strong> and say yes.</td></tr>
+      <tr><td>You should get</td><td>A replacement number read back one character at a time.</td></tr>
+    </table>
+  </div>
+
+  <div class="card">
+    <h2>Try an edge case</h2>
+    <table>
+      <tr><td>Expired warranty</td><td><code>9200000301</code> / <code>560102</code>, then
+          “my Stone speaker won’t charge”</td></tr>
+      <tr><td>Not covered</td><td><code>9200000302</code> / <code>400053</code>, then
+          “my headphones got wet”</td></tr>
+      <tr><td>Already booked</td><td><code>9200000304</code> / <code>500081</code>, then
+          “my Airdopes have no sound”</td></tr>
+      <tr><td>Wrong pincode</td><td><code>9200000301</code> / <code>110001</code> — she should
+          share nothing</td></tr>
+      <tr><td>Human handoff</td><td>Ask for a person, or say the item arrived damaged</td></tr>
+    </table>
+  </div>
+
+  <p class="note">
+    Case study for Mesa School, built on a mock API with mock customer data.
+    Not affiliated with, endorsed by, or representing boAt. No real orders, customers or
+    warranties are involved, and no real product can be booked through this page.
+  </p>
+</div>
+
+<bolna-widget
+  agent-id="1388689b-13a9-4771-a632-06a46517cfad"
+  public-key="pk_c6d971e901fc7003114726dea113c9fe"
+  heading="Talk to Riya"
+  subheading="boAt warranty support — demo"
+  variant="pill">
+</bolna-widget>
+<script src="https://cdn.jsdelivr.net/gh/bolna-ai/web-call@v3.1.0/dist/bolna-widget.min.js" async></script>
+</body>
+</html>

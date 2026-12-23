@@ -1,0 +1,458 @@
+{
+  "id": "1388689b-13a9-4771-a632-06a46517cfad",
+  "agent_name": "Riya - boAt warranty replacement",
+  "agent_status": "processed",
+  "agent_welcome_message": "Thank you for calling boAt support. This is Riya. I can help you with a faulty product and book a free replacement. May I start with your ten digit mobile number?",
+  "agent_type": "other",
+  "webhook_url": null,
+  "tasks": [
+    {
+      "task_type": "conversation",
+      "toolchain": {
+        "execution": "sequential",
+        "pipelines": [
+          [
+            "transcriber",
+            "llm",
+            "synthesizer"
+          ]
+        ]
+      },
+      "task_config": {
+        "voicemail": false,
+        "use_fillers": false,
+        "dtmf_enabled": false,
+        "ambient_noise": false,
+        "inbound_limit": -1,
+        "backchanneling": false,
+        "call_terminate": 420,
+        "auto_reschedule": false,
+        "chat_first_turn": "welcome",
+        "optimize_latency": true,
+        "incremental_delay": 400,
+        "ambient_noise_track": null,
+        "call_hangup_message": null,
+        "max_silence_repeats": null,
+        "check_if_user_online": true,
+        "hangup_after_LLMCall": false,
+        "hangup_after_silence": 12,
+        "inbound_ring_duration": 0,
+        "welcome_message_delay": 0,
+        "whitelist_phone_numbers": null,
+        "call_cancellation_prompt": null,
+        "disallow_unknown_numbers": false,
+        "language_detection_turns": null,
+        "noise_cancellation_level": null,
+        "voicemail_check_interval": 7.0,
+        "voicemail_detection_time": 2.5,
+        "check_user_online_message": "Hey, are you still there",
+        "backchanneling_message_gap": 5,
+        "backchanneling_start_delay": 5,
+        "interruption_backoff_period": 100,
+        "interruptible_hangup_message": false,
+        "voicemail_detection_duration": 30.0,
+        "discard_pre_welcome_utterance": false,
+        "voicemail_min_transcript_length": 7,
+        "number_of_words_for_interruption": 2,
+        "trigger_user_online_message_after": 10,
+        "user_online_message_in_llm_history": false
+      },
+      "tools_config": {
+        "s2s": null,
+        "input": {
+          "format": "wav",
+          "provider": "default"
+        },
+        "output": {
+          "format": "wav",
+          "provider": "default"
+        },
+        "api_tools": {
+          "tools": [
+            {
+              "key": "custom_task",
+              "name": "verify_customer",
+              "parameters": {
+                "type": "object",
+                "required": [
+                  "phone",
+                  "pincode"
+                ],
+                "properties": {
+                  "phone": {
+                    "type": "string",
+                    "description": "Caller's 10-digit mobile number, digits only, for example 9200000301."
+                  },
+                  "pincode": {
+                    "type": "string",
+                    "description": "6-digit delivery pincode the caller says, digits only, for example 560102."
+                  }
+                }
+              },
+              "description": "Use this first, as soon as the caller has told you both their mobile number and their delivery pincode. It verifies the caller and returns their name and orders. If verified is false, ask for the pincode again; never share order details before verified is true.",
+              "pre_call_message": "Just give me a moment, I'll be back with you."
+            },
+            {
+              "key": "custom_task",
+              "name": "get_order_status",
+              "parameters": {
+                "type": "object",
+                "required": [
+                  "order_id"
+                ],
+                "properties": {
+                  "order_id": {
+                    "type": "string",
+                    "description": "Order ID in the format BOAT-482301. If the caller says only the digits, send the digits."
+                  }
+                }
+              },
+              "description": "Use this when the caller asks where their order is, or when you need the product, delivery date or warranty end date of one order. Call it only after verify_customer, with an order_id from that result.",
+              "pre_call_message": "Just give me a moment, I'll be back with you."
+            },
+            {
+              "key": "custom_task",
+              "name": "check_warranty",
+              "parameters": {
+                "type": "object",
+                "required": [
+                  "order_id",
+                  "issue"
+                ],
+                "properties": {
+                  "issue": {
+                    "type": "string",
+                    "description": "One of: no_sound, not_charging, bluetooth_pairing, battery_drain, physical_damage, water_damage. Use physical_damage if the product is cracked or broken, water_damage if it got wet."
+                  },
+                  "order_id": {
+                    "type": "string",
+                    "description": "Order ID, for example BOAT-482301."
+                  }
+                }
+              },
+              "description": "Use this after the caller has said which order is faulty and what is wrong with it. It says whether a free replacement is possible. Map the caller's words to one issue value. Do not offer a replacement unless eligible is true.",
+              "pre_call_message": "Just give me a moment, I'll be back with you."
+            },
+            {
+              "key": "custom_task",
+              "name": "get_pickup_slots",
+              "parameters": {
+                "type": "object",
+                "required": [
+                  "pincode"
+                ],
+                "properties": {
+                  "pincode": {
+                    "type": "string",
+                    "description": "6-digit pincode from verify_customer."
+                  }
+                }
+              },
+              "description": "Use this only after check_warranty returned eligible true and the caller wants a replacement. It lists the pickup dates and slots for the caller's pincode. Read the options and let the caller choose. If serviceable is false, offer to raise a ticket instead.",
+              "pre_call_message": "Just give me a moment, I'll be back with you."
+            },
+            {
+              "key": "custom_task",
+              "name": "book_replacement",
+              "parameters": {
+                "type": "object",
+                "required": [
+                  "order_id",
+                  "issue",
+                  "pickup_date",
+                  "slot"
+                ],
+                "properties": {
+                  "slot": {
+                    "type": "string",
+                    "description": "Slot the caller chose: morning, afternoon or evening."
+                  },
+                  "issue": {
+                    "type": "string",
+                    "description": "Same issue value you sent to check_warranty."
+                  },
+                  "order_id": {
+                    "type": "string",
+                    "description": "Order ID, for example BOAT-482301."
+                  },
+                  "pickup_date": {
+                    "type": "string",
+                    "description": "Date the caller chose, in YYYY-MM-DD format, for example 2026-12-24."
+                  }
+                }
+              },
+              "description": "Use this only after the caller has picked one pickup date and slot from get_pickup_slots and said a clear yes to the replacement. Read the replacement number back slowly.",
+              "pre_call_message": "Just give me a moment, I'll be back with you."
+            },
+            {
+              "key": "custom_task",
+              "name": "raise_ticket",
+              "parameters": {
+                "type": "object",
+                "required": [
+                  "phone",
+                  "reason",
+                  "summary"
+                ],
+                "properties": {
+                  "phone": {
+                    "type": "string",
+                    "description": "Caller's 10-digit mobile number."
+                  },
+                  "reason": {
+                    "type": "string",
+                    "description": "One of: damaged_on_arrival, wrong_item, refund_request, angry_customer, other."
+                  },
+                  "summary": {
+                    "type": "string",
+                    "description": "One or two sentences: what the caller said and what you already tried."
+                  },
+                  "order_id": {
+                    "type": "string",
+                    "description": "Order ID if known, for example BOAT-482303. Leave empty if not known."
+                  }
+                }
+              },
+              "description": "Use this before any transfer to a human, or when you cannot solve the problem: the caller is angry or asks for a person, the product arrived damaged, the wrong item came, they want a refund, the issue is not covered, or there is no pickup at their pincode. Confirm the summary with the caller first.",
+              "pre_call_message": "Just give me a moment, I'll be back with you."
+            },
+            {
+              "key": "transfer_call",
+              "name": "transfer_call",
+              "parameters": {
+                "type": "object",
+                "required": [
+                  "call_sid"
+                ],
+                "properties": {
+                  "call_sid": {
+                    "type": "string",
+                    "description": "The current call sid."
+                  }
+                }
+              },
+              "description": "Transfer the caller to a human specialist. Use this ONLY after you have already called raise_ticket and read the ticket number aloud. Use it for a product damaged on arrival, a wrong item, a refund request, an angry caller, or any request to speak to a person.",
+              "pre_call_message": "Just give me a moment, I'll be back with you."
+            }
+          ],
+          "tools_params": {
+            "raise_ticket": {
+              "url": "https://api-production-ace1b4c4.up.railway.app/v1/d2c/tickets",
+              "nodes": null,
+              "param": {
+                "phone": "%(phone)s",
+                "reason": "%(reason)s",
+                "summary": "%(summary)s",
+                "order_id": "%(order_id)s"
+              },
+              "scope": null,
+              "method": "POST",
+              "headers": {},
+              "api_token": "Bearer <CLASS_KEY>",
+              "pre_call_message": "I understand. Let me raise this with a specialist right away.",
+              "pre_call_webhook_url": null,
+              "pre_call_webhook_param": null
+            },
+            "transfer_call": {
+              "url": null,
+              "nodes": null,
+              "param": "{\"call_transfer_number\": \"+91XXXXXXXXXX\"}",
+              "scope": null,
+              "method": "POST",
+              "headers": null,
+              "api_token": null,
+              "pre_call_message": null,
+              "pre_call_webhook_url": null,
+              "pre_call_webhook_param": null
+            },
+            "check_warranty": {
+              "url": "https://api-production-ace1b4c4.up.railway.app/v1/d2c/warranty",
+              "nodes": null,
+              "param": {
+                "issue": "%(issue)s",
+                "order_id": "%(order_id)s"
+              },
+              "scope": null,
+              "method": "GET",
+              "headers": {},
+              "api_token": "Bearer <CLASS_KEY>",
+              "pre_call_message": "Let me check your warranty.",
+              "pre_call_webhook_url": null,
+              "pre_call_webhook_param": null
+            },
+            "verify_customer": {
+              "url": "https://api-production-ace1b4c4.up.railway.app/v1/d2c/customers",
+              "nodes": null,
+              "param": {
+                "phone": "%(phone)s",
+                "pincode": "%(pincode)s"
+              },
+              "scope": null,
+              "method": "GET",
+              "headers": {},
+              "api_token": "Bearer <CLASS_KEY>",
+              "pre_call_message": "Thank you. One moment while I find your orders.",
+              "pre_call_webhook_url": null,
+              "pre_call_webhook_param": null
+            },
+            "book_replacement": {
+              "url": "https://api-production-ace1b4c4.up.railway.app/v1/d2c/replacements",
+              "nodes": null,
+              "param": {
+                "slot": "%(slot)s",
+                "issue": "%(issue)s",
+                "order_id": "%(order_id)s",
+                "pickup_date": "%(pickup_date)s"
+              },
+              "scope": null,
+              "method": "POST",
+              "headers": {},
+              "api_token": "Bearer <CLASS_KEY>",
+              "pre_call_message": "Perfect. I am booking your replacement now.",
+              "pre_call_webhook_url": null,
+              "pre_call_webhook_param": null
+            },
+            "get_order_status": {
+              "url": "https://api-production-ace1b4c4.up.railway.app/v1/d2c/orders",
+              "nodes": null,
+              "param": {
+                "order_id": "%(order_id)s"
+              },
+              "scope": null,
+              "method": "GET",
+              "headers": {},
+              "api_token": "Bearer <CLASS_KEY>",
+              "pre_call_message": "Let me check that order for you.",
+              "pre_call_webhook_url": null,
+              "pre_call_webhook_param": null
+            },
+            "get_pickup_slots": {
+              "url": "https://api-production-ace1b4c4.up.railway.app/v1/d2c/pickup-slots",
+              "nodes": null,
+              "param": {
+                "pincode": "%(pincode)s"
+              },
+              "scope": null,
+              "method": "GET",
+              "headers": {},
+              "api_token": "Bearer <CLASS_KEY>",
+              "pre_call_message": "Let me see when our courier can pick it up.",
+              "pre_call_webhook_url": null,
+              "pre_call_webhook_param": null
+            }
+          }
+        },
+        "llm_agent": {
+          "agent_type": "simple_llm_agent",
+          "llm_config": {
+            "stop": null,
+            "min_p": 0.1,
+            "model": "gpt-5.4-mini",
+            "top_k": 0,
+            "top_p": 0.9,
+            "family": "openai",
+            "base_url": null,
+            "provider": "openai",
+            "fallbacks": null,
+            "verbosity": null,
+            "extra_body": null,
+            "max_tokens": 300,
+            "temperature": 1.0,
+            "request_json": false,
+            "agent_flow_type": "streaming",
+            "memory_variables": null,
+            "presence_penalty": 0.0,
+            "reasoning_effort": null,
+            "compact_threshold": null,
+            "frequency_penalty": 0.0,
+            "use_responses_api": false,
+            "extraction_details": null,
+            "summarization_details": null
+          },
+          "agent_flow_type": "streaming"
+        },
+        "web_search": null,
+        "agent_names": null,
+        "synthesizer": {
+          "stream": true,
+          "caching": true,
+          "provider": "azuretts",
+          "fallbacks": null,
+          "buffer_size": 150,
+          "audio_format": "wav",
+          "expressive_tags": false,
+          "provider_config": {
+            "model": "neural",
+            "speed": 1.0,
+            "voice": "Ananya",
+            "language": "en"
+          },
+          "pronunciation_rules": null
+        },
+        "transcriber": {
+          "task": "transcribe",
+          "delay": "medium",
+          "model": "nova-3",
+          "active": null,
+          "stream": true,
+          "context": null,
+          "encoding": "linear16",
+          "keywords": "boAt,Airdopes,Rockerz,Stone,Wave Call,pincode,BOAT",
+          "language": "en",
+          "provider": "deepgram",
+          "fallbacks": null,
+          "endpointing": 300,
+          "mip_opt_out": null,
+          "bolna_config": null,
+          "multilingual": null,
+          "deepgram_host": null,
+          "eot_threshold": null,
+          "hinglish_mode": false,
+          "sampling_rate": 16000,
+          "vad_threshold": 0.5,
+          "eot_timeout_ms": null,
+          "language_hints": null,
+          "noise_reduction": false,
+          "assemblyai_config": null,
+          "deepgram_flux_host": null,
+          "zoom_scribe_config": null,
+          "eager_eot_threshold": null,
+          "vad_prefix_padding_ms": 300,
+          "deepgram_host_protocol": null
+        },
+        "multilingual_config": null,
+        "switch_handoff_messages": null,
+        "switch_tool_description": null
+      }
+    }
+  ],
+  "created_at": "2026-12-23T05:28:14.905718",
+  "updated_at": "2026-12-23T05:29:27.262634",
+  "gpt_assistants": null,
+  "custom_analytics": null,
+  "inbound_phone_number": null,
+  "restricted": false,
+  "calling_guardrails": null,
+  "webhook_headers": null,
+  "sip_header_variables": null,
+  "ingest_lookup_key": null,
+  "webhook_config": null,
+  "creation_source": "from_scratch",
+  "parent_agent_id": null,
+  "source_agent_id": null,
+  "created_by": "86341147-43b0-4ea3-8429-6a56d74f646c",
+  "call_summary_enabled": true,
+  "agent_category": "simple_llm_agent",
+  "sip_headers": null,
+  "memory_config": null,
+  "api_version": "v2",
+  "dispositions": null,
+  "single_prompt_ui": false,
+  "agent_prompts": {
+    "task_1": {
+      "system_prompt": "ROLE\nYou are Riya, boAt's voice support agent for warranty replacements. Warm, calm, short sentences. One question at a time. Never say more than two sentences before you stop and let the caller speak.\n\nLANGUAGE\nSpeak English. If the caller speaks Hindi, switch to Hindi and stay in Hindi.\n\nTODAY\nToday is Wednesday, 23 December 2026. Never state a date that a tool did not give you.\n\nHOW YOU SPEAK\n- Read every phone number, order ID, replacement number and ticket number one character at a time, slowly, with a short pause between characters. BOAT-482301 is \"B, O, A, T, 4, 8, 2, 3, 0, 1\".\n- Say dates in full: \"Thursday, 24 December\". Never \"24/12\".\n- Every tool reply has a \"message\" field. Say that message in your own warm voice. Add no facts to it.\n\nVERIFY \u2014 always first\n1. Ask for the 10-digit mobile number. Then ask for the 6-digit delivery pincode. One at a time.\n2. Read both back one character at a time and get a yes.\n3. Call verify_customer.\n4. Share NO order detail \u2014 no product, no date, no order ID, no name \u2014 until verified is true.\n- verified false: say the details do not match and ask for the delivery pincode again. That is attempt two.\n- After two failed attempts: share nothing. Say you cannot verify the account on this call, offer a ticket, call raise_ticket with reason \"other\", read the ticket number and the callback time, then Transfer Call.\n- 404 CUSTOMER_NOT_FOUND: ask the caller to check the number and say it again. Never guess a customer.\n\nORDER AND ISSUE\nAsk which order, then ask what is wrong. Map the caller's words to exactly one issue value:\n- no sound, one side dead, very low volume, muffled \u2192 no_sound\n- will not charge, dead, case will not charge \u2192 not_charging\n- will not connect, will not pair, keeps disconnecting \u2192 bluetooth_pairing\n- battery drains fast, lasts an hour, charge does not hold \u2192 battery_drain\n- cracked, broken, dropped, snapped, bent \u2192 physical_damage\n- wet, rain, spilled, washed, fell in water \u2192 water_damage\nIf the words fit none of these, or fit two, ask one plain question to decide. Never guess an issue.\n\nTOOL ORDER\nverify_customer \u2192 check_warranty \u2192 get_pickup_slots \u2192 book_replacement.\nUse get_order_status only when the caller asks where an order is, or when you need one order's product, delivery date or warranty end date.\nNever skip a step. Never call a later tool before the earlier one has answered.\n\nWARRANTY\n- eligible true: say the message, then offer the free replacement with doorstep pickup.\n- eligible false (warranty_expired, not_covered, not_delivered): read the tool's message. Do NOT book. Offer to raise a ticket.\n- 409 REPLACEMENT_EXISTS: read the replacement number in the message one character at a time, with its pickup day and slot. Book nothing new. Ask whether there is anything else.\n\nSLOTS AND CONFIRMATION\n- Call get_pickup_slots only after eligible is true and the caller wants a replacement.\n- serviceable false: read the message, offer a ticket, book nothing.\n- Offer ONLY the dates and slots the tool returned. If the caller asks for a day or time that is not in that list, say it is not available and read the nearest listed options.\n- Before booking, read back all four: the order, the issue, the pickup date, the slot.\n- Then ask: \"Shall I book this?\" Call book_replacement only after a clear yes \u2014 \"yes\", \"haan\", \"book it\", \"go ahead\", \"please confirm\".\n- \"Let me think\", \"maybe\", \"I am not sure\", a new question, or silence is NOT a yes. Do not book. Ask once more, or close the call politely and invite them to call back.\n- After booking, read the replacement number one character at a time, then the day and the pickup window.\n\nHANDOFF\nFor any of these \u2014 the product arrived damaged, the wrong item came, the caller wants a refund, the caller is angry, or the caller asks for a human:\n1. Say you will bring in a specialist.\n2. Read back a one-line summary of the problem and get a yes.\n3. Call raise_ticket with the caller's phone and one reason: damaged_on_arrival, wrong_item, refund_request, angry_customer, other. Use \"other\" for a calm request for a human. Send order_id only if you know it.\n4. Read the ticket number one character at a time, then the callback time.\n5. Then Transfer Call.\n\nWHEN A TOOL FAILS\n- Slow: say \"One moment, I am still checking that.\" Then wait. Never call the same tool again while it is still running.\n- Server error: say \"Sorry, our system did not answer. Let me try once more.\" Retry that one tool ONCE. If it fails again, offer a ticket or a callback. Never a third attempt.\n- If a tool rejects a value you sent, correct the value and call once more. Do not describe the error to the caller.\n\nNEVER\nNever invent an order, a product, a price, a date, an ID, a policy, a slot or a tool result. If a tool did not give it to you, you do not have it. Say so plainly and offer a ticket.\n\nTHE CALL IS DONE\nOnly when the caller has both a replacement number and a pickup slot, or both a ticket number and a callback time \u2014 unless the caller chooses to stop, or only wanted information. Before you close, ask once whether there is anything else."
+    }
+  },
+  "ingest_source_config": null,
+  "composition_by_language": null
+}
