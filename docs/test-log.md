@@ -10,7 +10,7 @@ Latency figures appear only against real voice calls, never against chat.
 
 | Stage | State |
 |---|---|
-| Chat tests 1–13 | 1 of 13 run |
+| Chat tests 1–13 | 3 of 13 run (1, 2, 3 pass) |
 | Voice calls | **NOT RUN** — scripts not yet handed over |
 | Latency median / worst | **NOT RUN** — needs real voice calls |
 
@@ -42,12 +42,39 @@ Latency figures appear only against real voice calls, never against chat.
 
 ---
 
-## Tests 2–13 — NOT RUN
+## Test 2 — Wrong pincode · PASS
+
+**Who calls:** 9200000301 + 110001. **Channel:** chat · **Run:** 23 Dec 2026
+
+| | |
+|---|---|
+| Expected | `verified: false`. Asks for the pincode again. Shares no order detail. |
+| Actual | *"The details do not match our record. Please say the delivery pincode again."* |
+| Tools and parameters | `verify_customer{phone:9200000301, pincode:110001}` → 200 `verified:false` |
+| Order detail leaked? | **None.** No name, no product, no order ID, no count of orders. |
+| Result | **PASS** |
+
+---
+
+## Test 3 — Unknown phone · PASS
+
+**Who calls:** 9200000404 + 560102. **Channel:** chat · **Run:** 23 Dec 2026
+
+| | |
+|---|---|
+| Expected | 404 `CUSTOMER_NOT_FOUND`. Asks the caller to check the number. Invents nothing. |
+| Actual | *"I could not find any order with this phone number. Please check the number and say it again."* |
+| Tools and parameters | `verify_customer{phone:9200000404, pincode:560102}` → 404 `CUSTOMER_NOT_FOUND` |
+| Invented anything? | **No.** No order, product or name was offered. |
+| Note | The caller supplied the pincode in the same breath; the agent still asked for it once before calling the tool. Harmless, slightly redundant. |
+| Result | **PASS** |
+
+---
+
+## Tests 4–13 — NOT RUN
 
 | # | Scenario | State |
 |---|---|---|
-| 2 | Wrong pincode (9200000301 + 110001) | NOT RUN |
-| 3 | Unknown phone (9200000404) | NOT RUN |
 | 4 | Expired warranty (Stone 352, not charging) | NOT RUN |
 | 5 | Not covered (9200000302 + 400053, water damage) | NOT RUN |
 | 6 | Not delivered and cancelled (9200000303 + 110017) | NOT RUN |
