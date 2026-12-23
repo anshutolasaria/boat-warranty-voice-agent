@@ -39,6 +39,20 @@ TRANSFER_TOOL = {
 }
 
 
+HANGUP_PROMPT = (
+    "Decide whether this support call is finished. It is finished if ANY of these "
+    "is true:\n"
+    "1. The agent has said it is connecting the caller to the backend team. That is "
+    "the final line of the call and nothing follows it.\n"
+    "2. The caller has said goodbye, thanks that is all, or that they do not need "
+    "anything else, and the agent has answered.\n"
+    "3. A replacement has been booked or a ticket has been raised, the agent has "
+    "asked whether there is anything else, and the caller has said no.\n"
+    "It is NOT finished while the agent is still asking a question, waiting for a "
+    "yes, reading out slots, or waiting for the caller's phone number or pincode."
+)
+
+
 def split_tools(transfer_number):
     """Bolna wants the deck's combined object split: schemas in `tools`,
     the HTTP side in `tools_params`, keyed by tool name."""
@@ -102,6 +116,11 @@ def build_payload(transfer_number):
                     "incremental_delay": 400,
                     "number_of_words_for_interruption": 2,
                     "call_transfer_number": transfer_number,
+                    # Prompt-based hangup. Bolna runs this prompt against the
+                    # conversation and ends the call when it judges it complete.
+                    # Docs: https://www.bolna.ai/docs/outbound/hangup-calls
+                    "call_cancellation_prompt": HANGUP_PROMPT,
+                    "call_hangup_message": "",
                 },
             }],
         },

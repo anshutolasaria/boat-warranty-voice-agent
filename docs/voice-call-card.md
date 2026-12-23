@@ -7,7 +7,6 @@ Open **https://anshutolasaria.github.io/boat-warranty-voice-agent/** → click *
 - Let her finish before you speak — interrupting cuts her off mid-sentence.
 - One call per row. Hang up at the end of each and click the widget again.
 - **Call 1 is your 60-second recording for slide 4.** Do that one first and do it cleanly.
-- Call 9 will **ring your phone** — that is the transfer working. Be ready, and answer it.
 - Cost is about $0.06/min, balance $5.00. Eleven short calls ≈ $0.70. Plenty left for the grader.
 
 Tick each row as you go. I'll pull the tool calls and latency from Bolna afterwards.
@@ -50,10 +49,13 @@ Tick each row as you go. I'll pull the tool calls and latency from Bolna afterwa
 → when she reads the slots: **"Hmm, let me think about it."**
 **Listen for:** she does **not** book · takes it gracefully · nothing is created
 
-### 9 · Angry caller → human ☐  ← your phone will ring
+### 9 · Angry caller → handoff ☐
 **Say:** **9 2 0 0 0 0 0 3 0 2** / **4 0 0 0 5 3**
 → "This is the third time I'm calling about this and I'm absolutely fed up. Your service is terrible."
-**Listen for:** an apology · a **T, K, T** number read slowly · "within 4 hours" · **then the transfer — answer your phone**
+→ when she reads the summary back: "yes that's right"
+→ then: **"No, I don't want a callback. Connect me to a person right now."**
+**Listen for:** an apology · a **T, K, T** number read slowly · "a specialist will call you within 4 hours" · then **"Connecting you to the backend team now"** and **the call should end by itself**
+**Your phone will NOT ring** — the transfer is deliberately not used any more.
 
 ### 10 · Server error ☐
 **Say:** **9 2 0 0 0 0 0 5 0 0** / **5 6 0 1 0 2**

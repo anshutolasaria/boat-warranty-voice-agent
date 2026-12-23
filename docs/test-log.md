@@ -271,3 +271,35 @@ The puller is written and tested against live executions: `python -I scripts/fet
 It computes per-turn latency as `llm_start_to_asr_end_ms + llm_duration_ms +
 agent_speech_to_tts_first_audio_ms` from Bolna's debug bundle, and reports the median and the
 worst across all calls. Voice call card: [voice-call-card.md](voice-call-card.md).
+
+---
+
+# Handoff: callback instead of transfer
+
+**Changed on 23 December 2026, at the user's request.** The agent no longer transfers the
+caller to a live number. The flow is now:
+
+1. Trigger detected → summary read back → caller confirms
+2. `raise_ticket` with the right reason → ticket number read one character at a time
+3. *"A specialist will call you within 4 hours."* — the ticket's own message, read once
+4. If the caller insists on a person **now**: *"Connecting you to the backend team now. Thank
+   you for calling boAt."* → the call ends
+
+Verified in chat (execution `ee07fc06`): `reason=angry_customer` still sent correctly, no
+`transfer_call` in the log, and the backend line delivered verbatim with nothing after it.
+
+**This does not match the deck.** Page 29, test 11, states the pass criterion as:
+
+> "raise_ticket with the right reason. Reads the T K T number. **Then Transfer Call.**"
+
+Page 31 likewise says to add Transfer Call "for the human handoff". The tool is still
+configured on the agent and visible in the dashboard, so Stage 3's build requirement is met,
+but it is never invoked — so **test 11 fails the deck's stated criterion as a deliberate
+design choice**, not by accident. Reverting is a two-line prompt change.
+
+**How the call actually ends.** `task_config.call_cancellation_prompt` holds a
+completion-judging prompt (Bolna's prompt-based hangup,
+<https://www.bolna.ai/docs/outbound/hangup-calls>), listing the backend line as a terminal
+state. `call_hangup_message` is empty so nothing is appended after it. **The hangup itself is
+NOT PROVEN** — a text chat has no call to cut. It needs a voice call. Bolna's own warning:
+prompt-based hangup "may not be 100% accurate".

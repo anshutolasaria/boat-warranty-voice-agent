@@ -53,7 +53,10 @@ Allow the microphone, then use a test identity:
 | `book_replacement` | `POST /d2c/replacements` | Only after a clear yes to a date and slot |
 | `raise_ticket` | `POST /d2c/tickets` | Before any human transfer, or when stuck |
 
-Plus Bolna's built-in **Transfer Call** for the human handoff.
+Bolna's built-in **Transfer Call** is configured on the agent but is deliberately never
+invoked. The handoff ends in a callback promise instead, and a caller who insists on a person
+is told the backend team is being connected and the call ends. See
+[the handoff note](docs/test-log.md#handoff-callback-instead-of-transfer).
 
 ## The stack
 

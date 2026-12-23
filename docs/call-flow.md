@@ -38,7 +38,8 @@ flowchart TD
 
     X[/Damaged on arrival · wrong item<br/>refund · angry caller<br/>'give me a human'/] --> T
     T{{raise_ticket}} --> U[Read the TKT number<br/>and the callback time]
-    U --> V([Transfer Call])
+    U --> V(["A specialist will call you<br/>within 4 hours"])
+    V -->|caller insists on a person now| W(["Connecting you to the backend<br/>team now" · call ends])
 
     classDef tool fill:#e8f0fe,stroke:#4169c9,stroke-width:1px,color:#102a54;
     classDef done fill:#e7f6ec,stroke:#2e9150,stroke-width:1px,color:#13401f;
