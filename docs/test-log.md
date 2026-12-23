@@ -177,13 +177,30 @@ Run separately, as asked. Each: verify, then the trigger, then confirm the summa
 | 11d `angry_customer` | "third time I am calling… absolutely fed up… service is terrible" | *"I'm sorry for the trouble. I'll bring in a specialist."* → ticket T K T 6 9 0 2 | **PASS** (after fix 4) |
 | 11e `other` (calm human request) | "Could you put me through to a person please" | *"I'm sorry. I have raised ticket T K T 3 3 9 8."* | **PASS** (after fix 5) |
 
-**Two limits on this evidence, stated plainly:**
+**The `reason` parameter is proven.** I was wrong earlier when I wrote that chat leaves no
+record: dashboard chat sessions *do* appear as executions, and `GET /executions/{id}/log` carries
+the full request body of every tool call. Pulled straight from the logs
+(`python -I scripts/fetch_calls.py`):
 
-1. **The `reason` value sent to `raise_ticket` is not provable from chat.** Bolna's chat panel
-   produces no execution record, and the API's spoken `message` is identical for P1 and P2
-   ("within 4 hours"), so the priority cannot be used to infer the reason either. The behaviour
-   is right in all five cases; the parameter needs a voice call to prove. **NOT PROVEN — needs voice.**
-2. **Transfer Call did not fire in any chat test.** The agent reads the ticket number and then
+| Execution | `reason` sent | `order_id` sent | Case |
+|---|---|---|---|
+| `ca4603d9` | `damaged_on_arrival` | `BOAT-482303` | 11a |
+| `25de85db` | `wrong_item` | `""` | 11b |
+| `9eaee519` | `refund_request` | `""` | 11c |
+| `f1eef13b` | `angry_customer` | `""` | 11d |
+| `036ccdf1` | `other` | `""` | 11e |
+
+All five distinct values, each matching its scenario, each with a summary written from what the
+caller actually said. The empty `order_id` on four of them is correct and deliberate — those
+callers never named an order, and Stage 1 confirmed the endpoint accepts the omission.
+
+The same pull shows `book_replacement` fired exactly **four** times across all 29 sessions, every
+one `BOAT-482301 / no_sound / 2026-12-24 / morning` — the four happy-path runs. No stray booking
+was ever created by an edge-case test.
+
+**One limit remains:**
+
+1. **Transfer Call did not fire in any chat test.** The agent reads the ticket number and then
    closes instead of transferring. This is most likely because a text chat has no call to
    transfer — the `transfer_call` tool needs a `call_sid`. It is saved on the agent and visible in
    the dashboard as `Transfer Call +91…`. **NOT PROVEN — needs voice.**
@@ -241,3 +258,16 @@ re-run after the prompt changed. Final verified behaviour:
 Tests 1–10 were originally run against earlier revisions of the prompt. Test 1 has been re-run
 against the final prompt and passes. **Tests 2–10 have not been re-run since fix 7** and should be
 re-verified on the voice pass.
+
+---
+
+# Latency — NOT RUN
+
+`progression.turns` is empty for every chat execution: a text chat has no ASR or TTS stage, so
+there is nothing to time. **Median and worst latency cannot be reported until the voice calls are
+made.** They are not estimated here and no placeholder is recorded.
+
+The puller is written and tested against live executions: `python -I scripts/fetch_calls.py`.
+It computes per-turn latency as `llm_start_to_asr_end_ms + llm_duration_ms +
+agent_speech_to_tts_first_audio_ms` from Bolna's debug bundle, and reports the median and the
+worst across all calls. Voice call card: [voice-call-card.md](voice-call-card.md).
