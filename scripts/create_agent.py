@@ -186,7 +186,7 @@ def build_payload(transfer_number):
                 },
                 "task_config": {
                     "call_terminate": 420,
-                    "hangup_after_silence": 12,
+                    "hangup_after_silence": 7,
                     "incremental_delay": 150,
                     "number_of_words_for_interruption": 2,
                     "call_transfer_number": transfer_number,
@@ -197,7 +197,11 @@ def build_payload(transfer_number):
                         # consulted: the agent says its last line and then sits there.
                         "hangup_after_LLMCall": True,
                         "call_cancellation_prompt": HANGUP_PROMPT,
-                    "call_hangup_message": "",
+                    # Deliberately empty. Bolna SPEAKS this when it hangs up, and the agent
+                        # already says the closing line itself, so filling it in
+                        # makes the caller hear that line twice - the exact
+                        # complaint it was meant to fix.
+                        "call_hangup_message": "",
                 },
             }],
         },

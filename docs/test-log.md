@@ -740,3 +740,33 @@ the audio is unconfirmed**.
 Temperature is not available as a lever — Bolna rejects anything but `1` for gpt-5.4-mini with
 "For reasoning models, temperature must be 1". A prompt rule was added instead: ask a question
 in one form and stop, never reword and repeat it. Listen for this on the next call.
+
+---
+
+# Closing the call on the first line, not the second - `9a09a013`
+
+The hangup itself was never broken. `end_call` fired, with Bolna's own reason
+`call_finished_after_transfer_line`. It fired **one turn late**: Bolna evaluates the
+cancellation prompt after the caller speaks, so the sequence was
+
+1. agent: "Connecting you to the backend team now. Thank you for calling boAt."
+2. nothing happens - the system is waiting for the caller
+3. caller: "am I getting connected?"
+4. agent: repeats the closing line
+5. `end_call` fires
+
+Step 4 is the fault. The rule said not to reply; the agent replied anyway, and a second closing
+line tells the caller the first one did nothing.
+
+**Fixed two ways, so it does not depend on the agent obeying.**
+
+`hangup_after_silence` 12 s -> **7 s**. After the closing line the agent stays quiet, and the
+call now drops in 7 seconds instead of 12 even if nothing else happens.
+
+The rule itself is blunter: an empty reply is named as the correct and only answer after the
+closing line, and repeating that line is called out as the worst possible response.
+
+**One change was made and then reversed.** `call_hangup_message` was set to the closing line so
+Bolna would speak it and cut. That would have made the caller hear it **twice** - once from the
+agent, once from the platform - which is the exact complaint it was meant to fix. Reverted to
+empty, with the reason recorded in `create_agent.py` so nobody sets it again.
