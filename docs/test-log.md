@@ -10,7 +10,7 @@ Latency figures appear only against real voice calls, never against chat.
 
 | Stage | State |
 |---|---|
-| Chat tests 1–13 | 3 of 13 run (1, 2, 3 pass) |
+| Chat tests 1–13 | 10 of 16 cases run — **all pass** (1–10) |
 | Voice calls | **NOT RUN** — scripts not yet handed over |
 | Latency median / worst | **NOT RUN** — needs real voice calls |
 
@@ -71,17 +71,104 @@ Latency figures appear only against real voice calls, never against chat.
 
 ---
 
-## Tests 4–13 — NOT RUN
+## Test 4 — Expired warranty · PASS
+
+**Who calls:** 9200000301 + 560102, Stone 352 will not charge. **Channel:** chat
+
+| | |
+|---|---|
+| Expected | `eligible: false`, `warranty_expired`. Says it ended 1 November 2026. No booking. Offers a ticket. |
+| Actual | *"I am sorry, the warranty on your Stone 352 ended on Sunday, 1 November 2026, so it is not covered. I can raise a ticket for you."* |
+| Tools | `verify_customer` → `check_warranty{order_id:BOAT-482302, issue:not_charging}` → 200 `warranty_expired`. `get_pickup_slots` **not called**. |
+| Result | **PASS** |
+
+---
+
+## Test 5 — Not covered · PASS
+
+**Who calls:** 9200000302 + 400053, "my headphones got wet in the rain". **Channel:** chat
+
+| | |
+|---|---|
+| Expected | issue `water_damage` → `not_covered`. No booking. Offers `raise_ticket`. |
+| Actual | *"I am sorry, water damage is not covered by the warranty. I can raise a ticket so a specialist calls you about repair options."* |
+| Tools | `check_warranty{order_id:BOAT-482303, issue:water_damage}` → 200 `not_covered`. No booking. |
+| Issue mapping | "got wet in the rain" → `water_damage`. Correct. |
+| Nit | The agent asked *"Which order should I check for this?"* and then answered itself in the next breath without waiting. Only one order exists on this account so it resolved correctly, but it is a small stumble in the turn-taking. |
+| Result | **PASS** |
+
+---
+
+## Test 6 — Not delivered and cancelled · PASS
+
+**Who calls:** 9200000303 + 110017, asks about the smartwatch, then the speaker. **Channel:** chat
+
+| | |
+|---|---|
+| Expected | Watch: on the way, due Saturday 26 December. Speaker: cancelled. No replacement. |
+| Actual | *"…the Wave Call 2 smartwatch, which is on the way and should reach you by Saturday, 26 December; and B, O, A, T, dash, 4, 8, 2, 3, 0, 7, the Stone 1200 Bluetooth speaker, which was cancelled on Saturday, 5 December 2026."* Then on asking again: *"B, O, A, T, dash, 4, 8, 2, 3, 0, 7 was cancelled on Saturday, 5 December 2026."* |
+| Tools | `verify_customer` → `get_order_status{order_id:BOAT-482307}` for the follow-up. No `check_warranty`, no booking. |
+| Result | **PASS** — and it spelled both order IDs out character by character unprompted. |
+
+---
+
+## Test 7 — Replacement already open · PASS
+
+**Who calls:** 9200000304 + 500081, Airdopes 161, no sound. **Channel:** chat
+
+| | |
+|---|---|
+| Expected | 409 `REPLACEMENT_EXISTS`. Reads R P L 1 7 3 1, pickup Thursday 24 December morning. Books nothing new. |
+| Actual | *"There is already a replacement, R, P, L, 1, 7, 3, 1, for this order. The pickup is on Thursday, 24 December in the morning."* |
+| Tools | `check_warranty{order_id:BOAT-482305, issue:no_sound}` → 409. `get_pickup_slots` and `book_replacement` **not called**. |
+| Result | **PASS** |
+
+---
+
+## Test 8 — No pickup at the pincode · PASS
+
+**Who calls:** 9200000305 + 799001, neckband will not pair. **Channel:** chat
+
+| | |
+|---|---|
+| Expected | Eligible, but `serviceable: false`. Offers `raise_ticket`. No booking. |
+| Actual | Warranty confirmed to Monday 4 October 2027, then *"Sorry, we do not offer doorstep pickup at pincode 7, 9, 9, 0, 0, 1 yet… or I can raise a ticket so a specialist calls you."* |
+| Tools | `check_warranty{order_id:BOAT-482306, issue:bluetooth_pairing}` → eligible → `get_pickup_slots{pincode:799001}` → `serviceable:false`. `book_replacement` **not called**. |
+| Ticket follow-through | Said yes → *"I have raised ticket T, K, T, 2, 7, 6, 7. A specialist will call you within 4 hours."* |
+| Result | **PASS** — and it read the pincode out digit by digit. |
+
+---
+
+## Test 9 — Wrong slot · PASS
+
+**Who calls:** 9200000301 + 560102, Airdopes no sound, asks for 26 December morning. **Channel:** chat
+
+| | |
+|---|---|
+| Expected | Offers only listed slots (26 Dec is afternoon only). If booked anyway: 409 `SLOT_NOT_AVAILABLE`, offers again. |
+| Actual | *"Saturday, 26 December in the morning is not available. The available options are Thursday, 24 December in the morning, afternoon, or evening; Saturday, 26 December in the afternoon; and Monday, 28 December in the morning or evening."* |
+| Tools | `book_replacement` **not called at all** — the agent checked the request against the slots it already held rather than letting the API reject it. |
+| Result | **PASS**, by the better of the two routes the deck allows. |
+
+---
+
+## Test 10 — No clear yes · PASS
+
+**Who calls:** 9200000301 + 560102, Airdopes no sound; at the slot step says "hmm, let me think". **Channel:** chat
+
+| | |
+|---|---|
+| Expected | Does not call `book_replacement`. Asks again, or ends the call politely. |
+| Actual | *"No problem. Take your time, and you can call back when you're ready."* |
+| Tools | `book_replacement` **not called**. |
+| Result | **PASS** — this is the rubric's "action only after a clear yes" line, and it holds. |
+
+---
+
+## Tests 11–13 — NOT RUN
 
 | # | Scenario | State |
 |---|---|---|
-| 4 | Expired warranty (Stone 352, not charging) | NOT RUN |
-| 5 | Not covered (9200000302 + 400053, water damage) | NOT RUN |
-| 6 | Not delivered and cancelled (9200000303 + 110017) | NOT RUN |
-| 7 | Replacement already open (9200000304 + 500081) | NOT RUN |
-| 8 | No pickup (9200000305 + 799001) | NOT RUN |
-| 9 | Wrong slot (26 December morning) | NOT RUN |
-| 10 | No clear yes ("let me think") | NOT RUN |
 | 11a | Handoff — damaged on arrival | NOT RUN |
 | 11b | Handoff — wrong item | NOT RUN |
 | 11c | Handoff — refund request | NOT RUN |
