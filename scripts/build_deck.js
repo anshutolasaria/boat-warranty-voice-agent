@@ -86,7 +86,7 @@ s.addShape(pres.ShapeType.roundRect, { x:0.9, y:5.45, w:6.2, h:0.95, rectRadius:
   fill:{ color:"161F4D" }, line:{ color:"2E3A६8".replace("६","6"), width:0.75 }, objectName:"disc" });
 s.addText("Independent student case study. All customer and order data is mock data from a class sandbox. Not affiliated with, authorised by or endorsed by boAt or Imagine Marketing.",
   { x:1.1, y:5.55, w:5.8, h:0.75, fontSize:9.5, color:"A9B5D6", isTextBox:true, margin:0 });
-s.addText("Inbound · English and Hindi · 6 live API tools",
+s.addText("Inbound · English · 6 live API tools",
   { x:7.6, y:5.45, w:4.8, h:0.95, fontSize:13, color:"C7D0E8", align:"right",
     valign:"middle", isTextBox:true, margin:0 });
 s.addNotes("Riya is an inbound voice agent for boAt warranty replacements. Built on Bolna against a class sandbox API. Everything shown is mock data.");
@@ -150,7 +150,7 @@ card(s, 6.85, 4.05, 5.85, 1.95, PALE);
 s.addText("Why this is possible now", { x:7.1, y:4.2, w:5.3, h:0.3, fontSize:14.5,
   bold:true, color:NAVY, isTextBox:true, margin:0 });
 s.addText([
-  { text:"Indian-accent English and Hindi voices are production grade — the same persona exists in both.", options:{ bullet:true, breakLine:true } },
+  { text:"Indian-accent English voices are production grade. A Hindi voice is configured on the same persona but is switched off and unheard, so it is not claimed here.", options:{ bullet:true, breakLine:true } },
   { text:"The whole job is six REST calls. No new backend is needed.", options:{ bullet:true, breakLine:true } },
   { text:"Platform cost is $0.06 a minute, measured on this agent — not a quote.", options:{ bullet:true } },
 ], { x:7.1, y:4.55, w:5.35, h:1.35, fontSize:11.5, color:INK, isTextBox:true, margin:0,
@@ -232,7 +232,7 @@ s.addNotes("The green box is the one that matters. Four steps, and the fourth is
 s = pres.addSlide({ masterName:"CONTENT", sectionTitle:"The build" });
 s.addText("Under the hood", { placeholder:"title" });
 const hood = [
-  ["Speech in", "Deepgram", "nova-3 for English.\nnova-2 for Hindi — nova-3\ndoesn't carry it."],
+  ["Speech in", "Deepgram", "nova-3 for English.\nHindi would need nova-2;\nnova-3 doesn't carry it."],
   ["Thinking", "OpenAI", "gpt-5.4-mini, 300 token cap.\nShort turns keep latency down."],
   ["Speech out", "Azure", "en-IN-AnanyaNeural and\nhi-IN-AnanyaNeural — one\npersona, two languages."],
   ["Tools", "6 REST calls", "verify · warranty · slots ·\nbook · order status · ticket.\nAll typed, all whitelisted."],
@@ -254,7 +254,7 @@ card(s, 0.6, 6.0, 12.1, 0.72, PALE);
 s.addText([
   { text:"$0.06 ", options:{ bold:true, fontSize:16, color:NAVY } },
   { text:"per minute, measured on this agent in the Bolna dashboard — not a vendor quote. ", options:{ fontSize:12, color:INK } },
-  { text:"Hindi runs on a slower speech model, so measure the two legs separately.", options:{ fontSize:12, italic:true, color:GREY } },
+  { text:"Hindi is built but switched off: nobody has heard it, so it is not counted as working.", options:{ fontSize:12, italic:true, color:GREY } },
 ], { x:0.9, y:6.12, w:11.5, h:0.5, isTextBox:true, margin:0, valign:"middle" });
 s.addNotes("Every component choice is written up with its reason in docs/stack-choice.md, including the Sarvam voice that was tried and abandoned.");
 
@@ -369,7 +369,7 @@ s.addText("A four-week pilot, and what I need for it", { placeholder:"title", co
 const weeks = [
   ["Week 1", "Shadow", "Agent answers nothing. It listens to recorded calls and we score whether it would have got them right."],
   ["Week 2", "10%", "Ten per cent of inbound warranty calls, off-peak only, with a human one key away."],
-  ["Week 3", "25%", "Widen if week 2 holds. Hindi calls included from here."],
+  ["Week 3", "25%", "Widen if week 2 holds. Hindi switched on and listened to first."],
   ["Week 4", "Review", "Score every call against the two numbers below and decide."],
 ];
 weeks.forEach(([w, t, b], i) => {
