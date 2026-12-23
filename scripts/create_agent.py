@@ -50,11 +50,11 @@ MULTILINGUAL = {
                 # not inherit them from the base synthesizer: without them it stores
                 # buffer_size null and emits no audio at all, so the agent generates
                 # replies that are never spoken. Cost two silent web calls to find.
-                "stream": True, "buffer_size": 150, "audio_format": "wav",
+                "stream": False, "buffer_size": 40, "audio_format": "pcm",
                 "caching": True,
                 "provider_config": {"voice": "Ananya",
                                     "voice_id": "en-IN-AnanyaNeural",
-                                    "model": "neural", "language": "en", "speed": 1.0},
+                                    "model": "neural", "language": "en-IN", "speed": 1.0},
             },
             "system_prompt": SYSTEM_PROMPT,
         },
@@ -62,11 +62,11 @@ MULTILINGUAL = {
             "transcriber": {"provider": "deepgram", "model": "nova-2", "language": "hi"},
             "synthesizer": {
                 "provider": "azuretts",
-                "stream": True, "buffer_size": 150, "audio_format": "wav",
+                "stream": False, "buffer_size": 40, "audio_format": "pcm",
                 "caching": True,
                 "provider_config": {"voice": "Ananya",
                                     "voice_id": "hi-IN-AnanyaNeural",
-                                    "model": "neural", "language": "hi", "speed": 1.0},
+                                    "model": "neural", "language": "hi-IN", "speed": 1.0},
             },
             "system_prompt": HINDI_PROMPT,
             "handoff_message": "ठीक है, मैं हिंदी में बात करती हूँ।",
@@ -158,9 +158,13 @@ def build_payload(transfer_number):
                                     "provider_config": {"voice": "Ananya",
                                                         "voice_id": "en-IN-AnanyaNeural",
                                                         "model": "neural",
-                                                        "language": "en"},
-                                    "stream": True, "buffer_size": 150,
-                                    "audio_format": "wav"},
+                                                        "language": "en-IN"},
+                                    # Bolna's own azuretts defaults, taken from an
+                                    # agent the platform created itself. stream True /
+                                    # buffer 150 / wav / language "en" produced NO
+                                    # audio at all beyond the welcome message.
+                                    "stream": False, "buffer_size": 40,
+                                    "audio_format": "pcm"},
                     "input": {"provider": "default", "format": "wav"},
                     "output": {"provider": "default", "format": "wav"},
                     "api_tools": {"tools": tools, "tools_params": tools_params},

@@ -7,3 +7,6 @@ __pycache__/
 .venv/
 node_modules/
 stage1_raw/
+data/
+*.flac
+*.wav

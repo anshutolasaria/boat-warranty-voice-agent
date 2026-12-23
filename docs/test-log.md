@@ -422,3 +422,61 @@ Never pad, trim or guess digits to make the count work.
 `python -I scripts/create_agent.py <agent_id> --no-multilingual` rebuilds the agent without the
 Hindi config, back to the single-language setup that was in place before. English only, but
 known-shaped. Use it if a retest still produces no audio.
+
+---
+
+# Correction: the real cause of the silent calls
+
+The entry above blamed the per-language synthesizer's missing `stream` / `buffer_size` /
+`audio_format`. Adding them **did not fix it** - a third call (`70fe0de5`) was silent in exactly
+the same way. That entry stays as written; this is what was actually wrong.
+
+## Proving it was the server, not the browser
+
+Bolna keeps a stereo recording of a web call, one leg per channel. Downloading it settles the
+question the logs could not:
+
+| | seconds carrying speech |
+|---|---|
+| channel 0, the caller | 0-40 s |
+| channel 1, Riya | **0-11 s, then nothing** |
+
+Eleven seconds is the welcome message. The agent genuinely stopped producing audio, so the
+widget and the browser were never at fault, and no amount of changing the demo page would have
+helped. `scripts/check_audio.py` runs this check on any call.
+
+Downloading needs one trick: `api.bolna.ai/recordings/call/<id>` redirects to a presigned S3
+URL, and S3 answers `400 InvalidArgument` if the `Authorization` header is still attached.
+Follow the redirect without it.
+
+## The cause
+
+Creating a throwaway agent through the API with no synthesizer overrides, and reading back what
+Bolna stored, showed the platform's own Azure defaults differ from mine in four places:
+
+| field | Bolna's default | what I had set |
+|---|---|---|
+| `stream` | `false` | `true` |
+| `buffer_size` | `40` | `150` |
+| `audio_format` | **`pcm`** | `wav` |
+| `provider_config.language` | **`en-IN`** | `en` |
+
+I had written all four by hand when first creating the agent, reasoning that streaming would
+cut latency. Azure TTS in Bolna does not stream, and `en` is not a locale Azure resolves a voice
+from - it wants `en-IN`. The welcome message is synthesised on a separate path, which is why it
+was audible and nothing else was, and why every config check and all 16 chat cases passed over
+an agent that could not speak.
+
+**Fixed** by setting the synthesizer to exactly what Bolna itself writes. The agent's stored
+synthesizer is now byte-identical to the probe agent's.
+
+## What this cost, and the lesson
+
+Three silent calls. The deeper mistake was not the four fields - it was hand-writing provider
+settings I had not read defaults for, and then testing only in chat, which exercises the LLM and
+the tools but never the voice. **The cheap check I should have run first** is the one now in
+`scripts/check_audio.py`: make one call, download the recording, look at whether the agent's
+channel has audio past the greeting.
+
+Hindi is currently **off** (`--no-multilingual`) so that this fix is tested on its own. The
+per-language entries carry the corrected values and go back on once a call proves audible.
