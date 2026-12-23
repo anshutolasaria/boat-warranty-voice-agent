@@ -527,3 +527,51 @@ listed in `docs/agent-config.sanitised.json` — so the prompt is the only place
 The middle row is the guard working as intended: 400053 is this record's pincode, 560102 is not,
 and the agent passed the wrong one through rather than inventing a match. Both numbers were
 converted from words without being read back as words.
+
+---
+
+# First fully working voice call, 23 December 2026 — `727a7190`, 141 s
+
+Audio measured from the recording, not inferred:
+
+```
+channel 0 (caller): 42s of speech, 0s-138s
+channel 1 (agent) : 73s of speech, 0s-122s
+PASS: the agent is still speaking at 122s
+```
+
+The silent-TTS fault is gone, and the word-digit fix held on a real line: "nine two zero zero
+zero zero zero three zero two" and "four zero zero zero five three" were both accepted first
+time, with no re-asking. `verify_customer` and `check_warranty` fired with the correct digits,
+and water damage was refused as not covered, which is right.
+
+## Two faults this call exposed
+
+**1. The handoff raised no ticket.** Asked for a person, the agent said *"Sorry, I can't
+transfer you live here. I can raise a ticket for a specialist to call you back."* The caller
+said no and the agent went straight to the backend line. Nothing was recorded, and the handoff
+produced no tool call at all.
+
+Two mistakes in one sentence. It announced a limitation the caller never needed to hear, and it
+offered the ticket as a yes-or-no question — so "no" was an available answer to a step that is
+not optional. The prompt's step 2 says the only question is the summary readback; the agent
+invented a different one.
+
+**Fixed:** step 1 now forbids saying the call cannot be transferred or describing what this line
+cannot do, and step 2 states that the summary readback is the ONLY question, with "shall I raise
+a ticket?" named as the thing not to ask. The ticket is an action, not a request for permission.
+
+**2. The call never ended.** The agent said "Connecting you to the backend team now", then went
+quiet; the caller asked "am I getting connected to the team" into silence and hung up
+themselves (`termination_reason: user_hung_up`, `hangup_by: Recipient`).
+
+The cause was a single flag. `call_cancellation_prompt` was stored correctly, but
+`hangup_after_LLMCall` was **`False`**, and without it Bolna never consults the prompt. The
+hangup logic had been written, saved and verified, and was simply never switched on — a config
+check that reads a field back proves it is stored, not that it does anything.
+
+**Fixed:** `hangup_after_LLMCall` is now `True` in `create_agent.py`, with the reason recorded
+beside it.
+
+Neither fault is in the voice pipeline, and both were invisible to chat testing: chat has no
+audio and no call to hang up.

@@ -179,7 +179,10 @@ def build_payload(transfer_number):
                     # Prompt-based hangup. Bolna runs this prompt against the
                     # conversation and ends the call when it judges it complete.
                     # Docs: https://www.bolna.ai/docs/outbound/hangup-calls
-                    "call_cancellation_prompt": HANGUP_PROMPT,
+                    # Without hangup_after_LLMCall the cancellation prompt is stored and never
+                        # consulted: the agent says its last line and then sits there.
+                        "hangup_after_LLMCall": True,
+                        "call_cancellation_prompt": HANGUP_PROMPT,
                     "call_hangup_message": "",
                 },
             }],
