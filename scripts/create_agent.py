@@ -97,8 +97,12 @@ TRANSFER_TOOL = {
 HANGUP_PROMPT = (
     "Decide whether this support call is finished. It is finished if ANY of these "
     "is true:\n"
-    "1. The agent has said it is connecting the caller to the backend team. That is "
-    "the final line of the call and nothing follows it.\n"
+    "1. The agent has said the words \"Connecting you to the backend team\" at any "
+    "point, in any reply, even if the agent said other things after it in that same "
+    "reply, and even if the agent has said it more than once. This phrase ALWAYS "
+    "means the call is over. Nothing the caller says afterwards reopens it: if the "
+    "caller then asks \"am I getting connected?\" or anything else, the call is "
+    "still finished and must end.\n"
     "2. The caller has said goodbye, thanks that is all, or that they do not need "
     "anything else, and the agent has answered.\n"
     "3. A replacement has been booked or a ticket has been raised, the agent has "
@@ -147,7 +151,12 @@ def build_payload(transfer_number):
                         "agent_type": "simple_llm_agent",
                         "agent_flow_type": "streaming",
                         "llm_config": {"provider": "openai", "model": "gpt-5.4-mini",
-                                       "max_tokens": 300, "temperature": 1},
+                                       "max_tokens": 300,
+                                       # Must stay 1: gpt-5.4-mini is a reasoning
+                                       # model and Bolna rejects any other value
+                                       # with "For reasoning models, temperature
+                                       # must be 1". Not a lever for consistency.
+                                       "temperature": 1},
                     },
                     "transcriber": {"provider": "deepgram", "model": "nova-3",
                                     "language": "en", "stream": True,

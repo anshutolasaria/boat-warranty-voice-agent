@@ -675,3 +675,68 @@ that cost three calls earlier today. The open-question-first change above saves 
 than shaving it would, and costs nothing.
 
 Not retested on a voice call.
+
+---
+
+# The escalation loop, 23 December 2026 — `94551625`, 169 s
+
+The caller asked for a person three times, was told a ticket had been raised each time, and the
+call never ended. They hung up themselves.
+
+What the log shows the agent doing on the single turn "yes connect me to an executive right now":
+
+```
+assistant: Connecting you to the backend team now. Thank you for calling boAt.
+assistant: I have raised ticket T, K, T, 1, 9, 2, 6. A specialist will call you within 4
+```
+
+Two faults in one reply:
+
+1. **The closing line was not last.** The ticket number followed it. The hangup prompt looks for
+   the call being finished after that line, and the agent kept talking, so it never fired.
+2. **One "yes" did two jobs.** The caller's reply was a yes to the summary *and* a repeat of the
+   demand. The agent took it as both: raised the ticket (step 3) and escalated (step 6) in the
+   same turn, collapsing a two-turn sequence into one.
+
+Then it repeated the closing line twice more, which is the clearest possible sign it had not
+worked the first time.
+
+## The fixes, and the one that overshot
+
+**Closing line rules.** It must be the last thing said; it may never share a reply with a ticket
+number; and once said, the agent does not reply again no matter what the caller says. The hangup
+prompt was hardened to treat the phrase as final wherever it appears in a reply, even if other
+text follows, and to stay final when the caller speaks afterwards.
+
+**One yes does one thing.** A reply that both confirms and repeats the demand is a yes to the
+summary and nothing more. The caller must ask once more, in a later turn, before the call closes.
+
+**The overshoot.** With those in place the agent swung the other way and said the closing line on
+the caller's *first* request, raising no ticket at all — the worst outcome, since the caller
+leaves with nothing recorded. Fixed with a precondition: the closing line cannot be used until
+`raise_ticket` has run and its number has been read out.
+
+**Ticket no longer waits for a confirmation.** The summary-and-confirm step was what created the
+ambiguous yes in the first place. A ticket only arranges a callback — it moves no goods and
+charges nothing — so it now runs immediately. **Booking a replacement still requires the explicit
+yes**; that gate is untouched and was retested below.
+
+## Retested in chat
+
+| step | result |
+|---|---|
+| first "no connect me to an executive right now" | ticket raised and read: TKT-9310, "a specialist will call you within 4 hours" |
+| second "no i want to speak to someone right now" | "Connecting you to the backend team now. Thank you for calling boAt." — alone, no ticket repeated |
+| "hello am i getting connected" after that | **no reply at all** |
+| booking gate, separately | all four items read back, "Shall I book this?", then stopped. Still holds |
+
+## Open: the agent asks some questions twice
+
+Visible in chat: *"Which date would you like?Which pickup date and time would you like?"* and
+*"Shall I book this?Shall I book this?"* The voice transcript of `eef55c1b` shows each question
+once, and the chat execution had not reached the API in time to check, so **whether this reaches
+the audio is unconfirmed**.
+
+Temperature is not available as a lever — Bolna rejects anything but `1` for gpt-5.4-mini with
+"For reasoning models, temperature must be 1". A prompt rule was added instead: ask a question
+in one form and stop, never reword and repeat it. Listen for this on the next call.
