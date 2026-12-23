@@ -11,6 +11,10 @@ Mesa School · Voice AI final build · Wednesday 23 December 2026.
 
 ---
 
+## Languages
+
+English and Hindi. Bolna switches between them itself when the caller speaks sustained Hindi; the Hindi leg has its own voice, transcriber and prompt (`docs/system-prompt-hi.md`). The Hindi audio has not been heard by anyone yet — see [the test log](docs/test-log.md#hindi--added-23-december-2026).
+
 ## Try it
 
 **[→ Call the agent](https://anshutolasaria.github.io/boat-warranty-voice-agent/)**

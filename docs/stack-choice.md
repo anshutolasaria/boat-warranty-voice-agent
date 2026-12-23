@@ -31,3 +31,19 @@ must be budgeted against it so the grader has minutes left.
   provider: sarvam` — and its voice-list endpoint ignores the `provider` parameter, so I could
   not discover a valid one from the API. Azure `en-IN` was confirmed available and I took it
   rather than guess. Worth revisiting via the dashboard voice picker if there is time.
+
+
+---
+
+## Hindi (added 23 December 2026)
+
+The agent runs two language legs through Bolna's `multilingual_config`. English stays on
+`nova-3`, which is the lowest-latency model but English-only; Hindi uses `nova-2`, which is the
+model that carries the other languages. Both legs speak as Ananya — `en-IN-AnanyaNeural` and
+`hi-IN-AnanyaNeural` — so the persona survives the switch, which is why Azure was worth keeping
+over a provider with a better Hindi voice but no matching English one.
+
+**Latency caveat:** `nova-2` is slower than `nova-3`. Report the two legs' latency separately
+rather than pooling them, or the Hindi calls will quietly inflate the English median.
+
+**Not verified:** nobody has heard the Hindi audio. See the test log.
