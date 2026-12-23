@@ -628,3 +628,50 @@ slow endpoint measured 4.66 s in Stage 1. The agent's own thinking time is the 4
 
 Reported honestly: **median 595 ms, worst 6.4 s**, and the worst case is the demo API, not the
 agent. Nothing here is estimated.
+
+---
+
+# Numbered options, and what could actually be made faster
+
+Two changes after the first good call.
+
+## The issue list was a wall of words
+
+The agent asked: *"Is the problem no sound, not charging, Bluetooth pairing, battery drain,
+physical damage, or water damage?"* — six options run together in one sentence. The prompt
+listed the six values to map onto but never said how to ask, so the agent improvised prose.
+On a phone line a caller cannot hold six unnumbered options in their head.
+
+**Fixed** with an explicit two-step rule. The open question comes first — "What is wrong with
+it?" — which most callers answer in their own words, and which skips the list entirely. Only if
+that answer does not map does the agent read the list, and then it announces it and numbers it:
+
+> "I'll read out six options. One, no sound. Two, not charging. Three, Bluetooth pairing.
+> Four, battery drain. Five, physical damage. Six, water damage. Which number is it?"
+
+Either form of answer is accepted: "three" and "it won't pair" are the same thing.
+
+## Speed: what was actually in our control
+
+Measured latency was 595 ms median, but the turns the caller *feels* are the 4–6 s ones, and
+those are the sandbox API. Nothing in this project can make the class API answer faster, and
+each of those turns already plays a filler line ("One moment while I find your orders") so the
+line is never silent.
+
+What was ours to fix was a fixed cost added to **every** turn:
+
+| setting | was | now | effect |
+|---|---|---|---|
+| `incremental_delay` | 400 ms | **150 ms** | pause before the agent starts replying |
+| transcriber `delay` | `medium` | **`low`** | wait after the caller stops speaking |
+| `endpointing` | 300 ms | 300 ms | left alone deliberately |
+
+That is about 250 ms off every single turn, which on a 20-turn call is five seconds.
+
+`endpointing` was deliberately **not** lowered. It governs how long the agent waits after the
+caller stops making sound, and callers reading a ten-digit number pause between digits. Cutting
+it would make the agent interrupt mid-number — trading a small speed gain for the exact failure
+that cost three calls earlier today. The open-question-first change above saves far more time
+than shaving it would, and costs nothing.
+
+Not retested on a voice call.

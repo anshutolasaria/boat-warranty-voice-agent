@@ -151,6 +151,11 @@ def build_payload(transfer_number):
                     },
                     "transcriber": {"provider": "deepgram", "model": "nova-3",
                                     "language": "en", "stream": True,
+                                    # "medium" waits noticeably before replying.
+                                    # endpointing stays at 300 below: low enough to
+                                    # feel quick, high enough that a caller pausing
+                                    # between spoken digits is not cut off.
+                                    "delay": "low",
                                     "encoding": "linear16", "sampling_rate": 16000,
                                     "endpointing": 300,
                                     "keywords": "boAt,Airdopes,Rockerz,Stone,Wave Call,pincode,BOAT"},
@@ -173,7 +178,7 @@ def build_payload(transfer_number):
                 "task_config": {
                     "call_terminate": 420,
                     "hangup_after_silence": 12,
-                    "incremental_delay": 400,
+                    "incremental_delay": 150,
                     "number_of_words_for_interruption": 2,
                     "call_transfer_number": transfer_number,
                     # Prompt-based hangup. Bolna runs this prompt against the
