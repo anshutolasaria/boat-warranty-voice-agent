@@ -480,3 +480,50 @@ channel has audio past the greeting.
 
 Hindi is currently **off** (`--no-multilingual`) so that this fix is tested on its own. The
 per-language entries carry the corrected values and go back on once a call proves audible.
+
+---
+
+# The digit guard was wrong, 23 December 2026
+
+The TTS fix worked: call `883ac57d` has a `synthesizer/response` on every turn, so the agent was
+audible throughout. It then failed for a new reason, and the reason was the guard added earlier
+the same day.
+
+The transcriber returned the number correctly:
+
+```
+[transcriber/response]  nine two zero zero zero zero zero three zero two
+```
+
+That is 9200000302, written the way Deepgram writes spoken digits. The guard told the agent a
+phone number is "exactly ten digits" and that anything else must be refused, so it refused its
+own correct input three times in a row:
+
+| turn | what the agent said |
+|---|---|
+| 1 | "Thanks. Please say the 10-digit mobile number slowly, one digit at a time." |
+| 2 | "Please say the 10-digit mobile number again, as digits only." |
+| 3 | "I couldn't catch that as digits. Please say the 10-digit mobile number as numbers only." |
+
+The caller could not win: saying it again produced the same words. A rule meant to stop rubbish
+reaching the API blocked every real number instead, which is worse than the bug it prevented.
+
+**Fixed** by replacing it with a rule that states spoken digits arrive as words, gives the
+conversion ("nine two zero…" is 9200000302), covers "double seven", "triple zero" and a leading
+"oh", and forbids telling the caller the digits were not caught when they have just said them.
+It also caps retries at two, so no loop can repeat three times again.
+
+Deepgram has no `numerals` setting exposed in Bolna's transcriber config — the fields are
+listed in `docs/agent-config.sanitised.json` — so the prompt is the only place to fix this.
+
+**Verified in chat, both values given entirely as words:**
+
+| sent | result |
+|---|---|
+| "nine two zero zero zero zero zero three zero two" | accepted, asked for the pincode |
+| "five six zero one zero two" | `verify_customer` called, API: details do not match |
+| "four zero zero zero five three" | "Thank you, Rajesh. I can see your order for the Rockerz 450 wireless headphones, which was delivered on Tuesday, 15 September 2026." |
+
+The middle row is the guard working as intended: 400053 is this record's pincode, 560102 is not,
+and the agent passed the wrong one through rather than inventing a match. Both numbers were
+converted from words without being read back as words.
