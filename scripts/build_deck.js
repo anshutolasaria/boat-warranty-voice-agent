@@ -277,9 +277,9 @@ s.addText("What has actually been tested", { placeholder:"title" });
 card(s, 8.8, 1.42, 3.9, 1.62, "FDF4E3");
 s.addText("Latency", { x:9.05, y:1.52, w:3.4, h:0.26, fontSize:11, bold:true,
   color:"9A6B12", isTextBox:true, margin:0 });
-s.addText("NOT MEASURED", { x:9.05, y:1.8, w:3.4, h:0.42, fontSize:19, bold:true,
-  color:AMBER, isTextBox:true, margin:0 });
-s.addText("Chat sessions carry no audio stage, so there is nothing to time. Median and worst need real voice calls. No number is shown rather than a made-up one.",
+s.addText("595 ms median", { x:9.05, y:1.8, w:3.4, h:0.42, fontSize:19, bold:true,
+  color:GREEN, isTextBox:true, margin:0 });
+s.addText("19 turns across 3 real voice calls. Worst 6.4 s \u2014 every turn over 2 s is one waiting on the warranty sandbox, which is the demo API, not the agent.",
   { x:9.05, y:2.22, w:3.45, h:0.75, fontSize:9.5, color:"6B5520", isTextBox:true, margin:0 });
 const rows = [
   [{ text:"Scenario", options:{ bold:true } }, { text:"What had to happen", options:{ bold:true } }, { text:"Result", options:{ bold:true } }],
@@ -291,14 +291,14 @@ const rows = [
   ["No clear yes", "Creates nothing at all", "PASS"],
   ["Handoff × 5 reasons", "Correct reason code on every one, proven from the logs", "PASS"],
   ["Slow tool (4.5 s) / server error", "Waits, retries once, then offers a callback", "PASS"],
-  ["Hindi call", "Switches language, keeps the consent gate", "PASS (chat)"],
+  ["Full voice call, end to end", "Spoken digits, four tools, booked on a yes, agent hung up", "PASS (voice)"],
 ];
 s.addTable(rows, { x:0.6, y:3.3, w:12.1, colW:[3.5, 6.4, 2.2], fontSize:10.5,
   color:INK, border:{ type:"solid", color:"DCE3F5", pt:0.5 },
   fill:{ color:WHITE }, rowH:0.26, valign:"middle",
   autoPage:false });
-src(s, "All 16 logged in docs/test-log.md with the tool parameters pulled from Bolna's execution log. No voice call has been made: nothing above is voice evidence, and the deck says so rather than implying otherwise.", 6.55);
-s.addNotes("Be straight about this slide. Sixteen scenarios pass in chat. Zero voice calls. Latency unmeasured.");
+src(s, "All logged in docs/test-log.md with tool parameters pulled from Bolna's execution log. The last row is a real voice call (execution eef55c1b, 196 s); the rows above it were proven in chat, which carries no audio. Latency is from voice calls only.", 6.55);
+s.addNotes("Sixteen scenarios pass in chat, and a full voice call now passes end to end: spoken digits, four tools in order, booked only after a yes, and the agent ended the call itself. Latency is 595 ms median over 19 real voice turns. The slow turns are the sandbox API, not the agent - say so before anyone asks.");
 
 /* ---------- 8 BUSINESS CASE ---------- */
 s = pres.addSlide({ masterName:"CONTENT", sectionTitle:"Evidence" });

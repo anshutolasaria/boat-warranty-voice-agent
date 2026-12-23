@@ -575,3 +575,56 @@ beside it.
 
 Neither fault is in the voice pipeline, and both were invisible to chat testing: chat has no
 audio and no call to hang up.
+
+---
+
+# Full happy path on voice, and the first real latency — `eef55c1b`, 196 s
+
+`termination_reason: agent_ended_call`, `hangup_by: Agent`. The hangup fix works: the agent
+closed the call itself instead of leaving the caller in silence.
+
+The whole flow ran on spoken input, with every number given as words and accepted first time:
+
+| step | what happened |
+|---|---|
+| phone | "nine two zero zero zero zero zero three zero one" accepted, no re-ask |
+| pincode | "five six zero one zero two" accepted, no re-ask |
+| `verify_customer` | `9200000301 / 560102` → Aditi, two orders read back |
+| order choice | caller said "airdopes"; agent picked the right one of two |
+| `check_warranty` | `no_sound / BOAT-482301` → covered till 9 June 2027 |
+| `get_pickup_slots` | slots offered for the pincode |
+| confirmation | all four items read back, then "Shall I book this?" and a stop |
+| **garbled reply** | "yes twenty second name ninety eight" → **"Sorry, I couldn't confirm that."** Nothing booked |
+| clear yes | "yes yes yes book it" → `book_replacement` → RPL-6400 read one character at a time |
+| close | "Is there anything else?" → "no" → "Thank you for calling boAt. Goodbye." → agent hung up |
+
+The garbled row is the consent gate doing exactly its job on a real line. The transcriber
+produced a sentence containing the word "yes" surrounded by noise, and the agent refused to
+treat it as consent. That is the single most important behaviour in this agent and it held
+under conditions no chat test could have produced.
+
+## Latency, measured from voice calls only
+
+Per turn: `llm_start_to_asr_end_ms + llm_duration_ms + agent_speech_to_tts_first_audio_ms`,
+read from `GET /executions/{id}/debug?include=progression`. Chat executions are excluded —
+they have no audio stage and no such fields. **19 turns across the 3 calls that produced audio**
+(`883ac57d`, `727a7190`, `eef55c1b`):
+
+```
+441 483 496 498 523 524 525 527 589 595 616 628 692 | 4100 4101 4278 6299 6323 6378
+```
+
+| | ms |
+|---|---|
+| median | **595** |
+| best | 441 |
+| worst | **6378** |
+
+The split at 2 s is not noise. There are exactly **six** turns above it and exactly **six**
+sandbox API calls across those three calls — `verify_customer` ×2, `check_warranty` ×2,
+`get_pickup_slots`, `book_replacement` (a seventh tool call, `end_call`, is Bolna's internal
+hangup and touches no network). Every slow turn is one waiting on the class sandbox, whose own
+slow endpoint measured 4.66 s in Stage 1. The agent's own thinking time is the 441–692 ms band.
+
+Reported honestly: **median 595 ms, worst 6.4 s**, and the worst case is the demo API, not the
+agent. Nothing here is estimated.
