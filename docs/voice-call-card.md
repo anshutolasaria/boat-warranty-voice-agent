@@ -1,4 +1,4 @@
-# Voice call card — 11 calls, about 12 minutes
+# Voice call card — 12 calls, about 14 minutes
 
 Open **https://anshutolasaria.github.io/boat-warranty-voice-agent/** → click **Talk to Riya** → allow the microphone.
 
@@ -64,6 +64,23 @@ Tick each row as you go. I'll pull the tool calls and latency from Bolna afterwa
 ### 11 · Slow response ☐
 **Say:** **9 2 0 0 0 0 0 4 5 0** / **5 6 0 0 0 1**
 **Listen for:** a filler line like "one moment while I find your orders" · about a 4–5 second pause · then your order · **she must not ask twice**
+
+### 12 · Hindi ☐  ← new, please do this one
+**Say, in Hindi:** "नमस्ते, मेरे ईयरबड्स काम नहीं कर रहे हैं"
+→ then **9 2 0 0 0 0 0 3 0 1** / **5 6 0 1 0 2** (digits in Hindi or English, either is fine)
+→ "Airdopes वाला, आवाज़ नहीं आ रही" → "हाँ" → pick a slot in Hindi → "हाँ, बुक कर दीजिए"
+**Listen for — and this is the part only you can judge:**
+- does she **switch to Hindi** and stay there?
+- does `hi-IN-AnanyaNeural` sound like a real Hindi speaker, or is the Devanagari mangled?
+- does she still read the order ID **one character at a time** in Hindi?
+- does she still **wait for your हाँ** before booking?
+- does `nova-2` actually hear your spoken Hindi?
+
+**Note:** if your first sentence is mostly a phone number, she answers in **English on purpose** —
+Bolna will not switch language on a digit string. Speak one full Hindi sentence first.
+
+**I cannot hear audio.** The Hindi voice quality is the one thing in this project that nobody has
+checked. Please tell me what it sounds like.
 
 ---
 
