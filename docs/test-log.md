@@ -367,3 +367,58 @@ step if the Hindi leg is ever taken past a demo.
 `hi-IN-AnanyaNeural` pronounces the Devanagari, and whether `nova-2` transcribes spoken Hindi
 over a phone line — has not been heard by anyone and cannot be verified from here. One Hindi
 voice call is needed before any of it is claimed.
+
+---
+
+# Voice call failure, 23 December 2026 — silent after the greeting
+
+Two web calls (`6660e17e`, `7aa0f7e2`). The caller heard the greeting, gave their number, and
+then nothing. Both ended with the caller asking "hello, am I audible?".
+
+**The agent was not stuck.** The execution log shows it answering every turn, fast:
+
+| Turn | LLM latency | What it generated |
+|---|---|---|
+| 1 | 0.316 s | "Thanks. May I have the 6 digit delivery pincode, please?" |
+| 2 | 0.242 s | "Thanks. Please share your 6 digit delivery pincode." |
+| 3 | 0.258 s | "May I have the 6-digit delivery pincode, please?" |
+
+Every one has a `synthesizer/request`. **None has a `synthesizer/response`**, and no turn in the
+debug bundle carries `agent_speech_to_tts_first_audio_ms`. The text was generated and never
+spoken. Only the welcome message, which Bolna synthesises separately, was ever audible.
+
+**Cause — my own change.** Adding `multilingual_config` moved synthesis onto the per-language
+entry, and Bolna does **not** inherit the streaming settings from the base synthesizer:
+
+| | base | per-language, as first written |
+|---|---|---|
+| `stream` | `true` | absent |
+| `buffer_size` | `150` | **`null`** |
+| `audio_format` | `"wav"` | absent |
+
+With `buffer_size: null` and no stream flag, TTS emits nothing and fails silently — no error in
+any log, which is why nothing looked wrong from the API side. The docs say a matching provider
+merges onto the base; it does not merge these three. **Fixed** by writing `stream`,
+`buffer_size`, `audio_format` and `caching` explicitly into both language entries.
+
+**This is the cost of shipping Hindi without a voice call.** Chat exercised the LLM and the
+tools, which is why 16 chat cases passed over a completely mute agent. A text channel cannot
+catch a text-to-speech failure. Nothing in this project substitutes for one real call.
+
+## A second bug, found in the same log
+
+The caller's pincode was misheard and the agent sent `{"phone":"9200000302","pincode":"yes"}` —
+it passed the word "yes" where a six-digit pincode belongs. The API rejected it
+(`BAD_REQUEST`, field `pincode`) and the agent recovered, so no damage, but it should never have
+been sent. Transcription of spoken digits was poor on both calls: one turn came through as
+"…three zero two 6 b s b 7 2 2", another as eleven digits.
+
+**Fixed** with a rule above VERIFY: a phone is exactly ten digits, a pincode exactly six, and
+anything else — too short, too long, or a word — means ask again rather than call the tool.
+Never pad, trim or guess digits to make the count work.
+
+## If it is still silent
+
+`python -I scripts/create_agent.py <agent_id> --no-multilingual` rebuilds the agent without the
+Hindi config, back to the single-language setup that was in place before. English only, but
+known-shaped. Use it if a retest still produces no audio.
